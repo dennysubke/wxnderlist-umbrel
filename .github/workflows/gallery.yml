@@ -6,7 +6,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  packages: read
 jobs:
   capture:
     runs-on: ubuntu-24.04
@@ -15,13 +14,8 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Fetch tested image
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker pull ghcr.io/dennysubke/wxnderlist-umbrel@sha256:c65b8e7b35b6fb36725e44003504ec0e2f450e8783dda0a52b4ec6b44968f492
-          docker logout ghcr.io
+      - name: Pull public image without credentials
+        run: docker pull ghcr.io/dennysubke/wxnderlist-umbrel:2027.1.1@sha256:9507056ee8fb4ee32274c129e35163377c2de12e7860b094346fbb4c92cab6f4
       - name: Render fictional lists on a new local server
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
@@ -35,7 +29,7 @@ jobs:
           export UMBREL_APP_PASSWORD="$(openssl rand -hex 24)"
           echo "::add-mask::$UMBREL_APP_PASSWORD"
           docker run -d --name wx -v wxdata:/data -p 127.0.0.1:4000:4000 \
-            -e WX_HOST=localhost -e UMBREL_APP_PASSWORD ghcr.io/dennysubke/wxnderlist-umbrel@sha256:c65b8e7b35b6fb36725e44003504ec0e2f450e8783dda0a52b4ec6b44968f492
+            -e WX_HOST=localhost -e UMBREL_APP_PASSWORD ghcr.io/dennysubke/wxnderlist-umbrel:2027.1.1@sha256:9507056ee8fb4ee32274c129e35163377c2de12e7860b094346fbb4c92cab6f4
           PYTHONPATH=. python -u gallery/capture.py
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()

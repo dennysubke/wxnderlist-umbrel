@@ -3,7 +3,7 @@ import os
 import subprocess
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
-from check import ready, login, docker
+from check import ready, docker
 
 ready()
 Path("screens").mkdir(exist_ok=True)
@@ -13,7 +13,11 @@ with sync_playwright() as pw:
         viewport={"width": 1220, "height": 580}, device_scale_factor=2, reduced_motion="reduce")
     page = ctx.new_page()
     page.set_default_timeout(16000)
-    login(page, "alex@example.com", os.environ["UMBREL_APP_PASSWORD"], True)
+    page.goto("/")
+    page.locator("input[name=name]").fill("Alex")
+    page.locator("input[name=email]").fill("alex@example.com")
+    page.locator("input[name=password]").fill(os.environ["UMBREL_APP_PASSWORD"])
+    page.locator("form button").click()
     page.locator(".phx-connected #wx-app").wait_for()
     docker("cp", "gallery/fixtures.exs", "wx:/tmp/examples.exs")
     subprocess.run(["docker", "exec", "wx", "/app/bin/wxnderlist", "rpc",
@@ -37,14 +41,14 @@ with sync_playwright() as pw:
         page.mouse.move(1,1)
         page.wait_for_timeout(950)
         page.screenshot(path="screens/"+name+".png", animations="disabled")
-    for w in [1180, 1440]:
+    for w in [1330, 1390, 1440]:
         shoot("three-"+str(w), f"/app/lists/{home}?beside={pizza},{garden}", w, 15)
     shoot("two", f"/app/lists/{pizza}?beside={garden}", 1050, 10)
     shoot("ride", f"/app/lists/{trip}", 1090, 6)
     task = page.locator("li.wx-task").filter(has_text="Pack the picnic").first.get_attribute("data-id")
-    for w in [1140, 1320]:
+    for w in [1140, 1200, 1320]:
         shoot("detail-"+str(w), f"/app/lists/{trip}?task={task}", w, 5, True)
-    shoot("today", "/app/smart/today", 1040, 5)
+    shoot("today", "/app/smart/today", 1090, 5)
     shoot("week", "/app/smart/today?beside=starred", 1160, 8)
     shoot("today-dark", "/app/smart/today", 1040, 5, dark=True)
     browser.close()

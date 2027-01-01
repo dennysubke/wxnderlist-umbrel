@@ -32,12 +32,15 @@ defmodule GalleryFixture do
     alex = Wx.Accounts.get_user_by_email("alex@example.com")
     {:ok, %{person: bea}} = Wx.People.add(:command_line, "bea@example.com", "Bea Quinn")
     {:ok, %{person: sam}} = Wx.People.add(:command_line, "sam@example.com", "Sam Ellis")
+    if welcome = Enum.find(Wx.Repo.all(Wx.List), &String.starts_with?(&1.title, "Welcome")) do
+      {:ok, _} = Wx.Web.update(alex, Wx.List, "lists", welcome.id, %{"title" => "Welcome"})
+    end
     today = %{"due_date" => Date.to_iso8601(Date.utc_today())}
     tomorrow = %{"due_date" => Date.to_iso8601(Date.add(Date.utc_today(), 1))}
     star = %{"starred" => true}
     home = list(alex, "🏡 Home", [
       {"Water the plants", Map.merge(today, star)}, {"Fold the laundry", %{}}, {"Hang the prints", today},
-      {"Fix the doorbell", %{}}, {"Take out the recycling", %{}}, {"Wash the towels", tomorrow},
+      {"Fix the doorbell", %{}}, {"Sort recycling", %{}}, {"Wash towels", tomorrow},
       {"Get paint samples", %{"completed" => true}}])
     pizza = list(alex, "🍕 Pizza night", [
       {"Make the dough", Map.merge(today, star)}, {"Buy burrata", %{}}, {"Chill the drinks", %{}},
@@ -45,7 +48,7 @@ defmodule GalleryFixture do
       {"Find the pizza stone", %{"completed" => true}}])
     garden = list(alex, "🌿 Garden", [
       {"Plant the mint", star}, {"Pick tomatoes", today}, {"Trim the hedge", %{}},
-      {"Fill the birdbath", %{}}, {"Sow sunflower seeds", %{}}, {"Clean the tools", %{}},
+      {"Fill the birdbath", %{}}, {"Sow sunflowers", %{}}, {"Clean the tools", %{}},
       {"Buy compost", %{"completed" => true}}])
     trip = list(alex, "🚲 Coast ride", [])
     share(alex, bea, trip)
