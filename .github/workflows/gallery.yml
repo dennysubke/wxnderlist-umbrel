@@ -1,0 +1,46 @@
+name: Capture Wxnderlist in Chromium
+on:
+  push:
+    branches: [gallery]
+    paths: ['gallery/**', '.github/workflows/gallery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Fetch tested image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull ghcr.io/dennysubke/wxnderlist-umbrel@sha256:c65b8e7b35b6fb36725e44003504ec0e2f450e8783dda0a52b4ec6b44968f492
+          docker logout ghcr.io
+      - name: Render fictional lists on a new local server
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install --only-binary=:all: playwright==1.62.0
+          python -m playwright install --only-shell chromium
+          if ! fc-list | grep -q 'NotoColorEmoji'; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends fonts-noto-color-emoji
+          fi
+          export UMBREL_APP_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$UMBREL_APP_PASSWORD"
+          docker run -d --name wx -v wxdata:/data -p 127.0.0.1:4000:4000 \
+            -e WX_HOST=localhost -e UMBREL_APP_PASSWORD ghcr.io/dennysubke/wxnderlist-umbrel@sha256:c65b8e7b35b6fb36725e44003504ec0e2f450e8783dda0a52b4ec6b44968f492
+          PYTHONPATH=. python -u gallery/capture.py
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: wxnderlist-screens
+          path: screens/*.png
+          retention-days: 3
+          if-no-files-found: warn
