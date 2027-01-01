@@ -7,7 +7,8 @@ on:
 permissions:
   contents: read
 env:
-  UPSTREAM: 84a7adcd95b7806260a8b3c28566b97d5668b4fc
+  IMAGE: ghcr.io/dennysubke/wxnderlist-umbrel
+  VERSION: 2027.1.1
   DOCKER_BUILD_RECORD_UPLOAD: 'false'
 jobs:
   native:
@@ -18,17 +19,26 @@ jobs:
           - {runner: ubuntu-24.04, arch: amd64}
           - {runner: ubuntu-24.04-arm, arch: arm64}
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - name: Read the pinned upstream commit
+        run: |
+          grep -Ex '[0-9a-f]{40}' UPSTREAM
+          echo "UPSTREAM=$(cat UPSTREAM)" >> "$GITHUB_ENV"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: myobie/wxnderlist
           ref: ${{ env.UPSTREAM }}
           path: upstream
           persist-credentials: false
+      - name: Add the Umbrel owner screen and migration
+        run: python3 prepare.py
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
       - name: Compile server
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
@@ -41,12 +51,52 @@ jobs:
           load: true
       - name: Build the all-in-one image
         run: |
-          docker build -t local/wxnderlist upstream/all-in-one
+          docker build --label "org.opencontainers.image.revision=$GITHUB_SHA" --label "org.opencontainers.image.version=$VERSION" -t local/wxnderlist upstream/all-in-one
           test "$(docker inspect -f '{{.Architecture}}' local/wxnderlist)" = "${{ matrix.arch }}"
-      - name: Check startup and local persistence
+      - name: Verify setup and persistence in Chromium
         run: |
-          docker run -d --name wx -v wxdata:/data -p 127.0.0.1:4000:4000 -e WX_HOST=localhost local/wxnderlist
-          curl --retry-connrefused --retry 20 --retry-delay 4 --retry-all-errors -fsS http://127.0.0.1:4000/_health
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install --only-binary=:all: playwright==1.62.0
+          python -m playwright install --only-shell chromium
+          export UMBREL_APP_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$UMBREL_APP_PASSWORD"
+          docker run -d --name wx -v wxdata:/data -p 127.0.0.1:4000:4000 \
+            -e WX_HOST=localhost -e UMBREL_APP_PASSWORD --security-opt=no-new-privileges \
+            --cap-drop=ALL --cap-add=CHOWN --cap-add=DAC_OVERRIDE --cap-add=FOWNER \
+            --cap-add=SETUID --cap-add=SETGID local/wxnderlist
+          python -u check.py
           docker exec wx test -s /data/secret_key_base
           docker exec wx test -s /data/postgres/PG_VERSION
+          docker exec wx /app/backup
+          docker exec wx sh -ec 'test -s /data/backups/*/database.dump'
           docker stop -t 60 wx
+      - name: Report startup errors
+        if: failure()
+        run: |
+          docker logs wx 2>&1 | grep -Ei 'failed|error|exception|denied|stacktrace|cannot|not permitted|undefined|couldn.t' | grep -Eiv 'key|password|token|secret|cookie|://|bearer|changeset|params' | cut -c1-180 | tail -25 || true
+      - name: Push the tested native image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          ref="$IMAGE:$GITHUB_SHA-${{ matrix.arch }}"
+          docker tag local/wxnderlist "$ref"
+          docker push "$ref"
+          docker logout ghcr.io
+  publish:
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      packages: write
+    steps:
+      - name: Publish and validate the multi-platform manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create -t "$IMAGE:$VERSION" "$IMAGE:$GITHUB_SHA-amd64" "$IMAGE:$GITHUB_SHA-arm64"
+          docker buildx imagetools inspect "$IMAGE:$VERSION" --raw | jq -e '[.manifests[].platform | select(.os=="linux") | .architecture] | sort == ["amd64","arm64"]'
+          docker buildx imagetools inspect "$IMAGE:$VERSION"
+          docker logout ghcr.io
