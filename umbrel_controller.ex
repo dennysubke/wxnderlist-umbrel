@@ -83,6 +83,8 @@ defmodule WxWeb.UmbrelController do
   defp form(conn, error \\ nil) do
     conn
     |> put_resp_header("cache-control", "no-store")
+    |> put_layout(false)
+    |> put_view(html: WxWeb.UmbrelHTML)
     |> render(:index, first: empty?(), error: error)
   end
 end

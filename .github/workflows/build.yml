@@ -64,7 +64,7 @@ jobs:
           docker run -d --name wx -v wxdata:/data -p 127.0.0.1:4000:4000 \
             -e WX_HOST=localhost -e UMBREL_APP_PASSWORD --security-opt=no-new-privileges \
             --cap-drop=ALL --cap-add=CHOWN --cap-add=DAC_OVERRIDE --cap-add=FOWNER \
-            --cap-add=SETUID --cap-add=SETGID local/wxnderlist
+            --cap-add=SETUID --cap-add=SETGID --cap-add=KILL local/wxnderlist
           python -u check.py
           docker exec wx test -s /data/secret_key_base
           docker exec wx test -s /data/postgres/PG_VERSION
@@ -74,7 +74,7 @@ jobs:
       - name: Report startup errors
         if: failure()
         run: |
-          docker logs wx 2>&1 | grep -Ei 'failed|error|exception|denied|stacktrace|cannot|not permitted|undefined|couldn.t' | grep -Eiv 'key|password|token|secret|cookie|://|bearer|changeset|params' | cut -c1-180 | tail -25 || true
+          docker logs wx 2>&1 | grep -Ei 'failed|error|exception|denied|stacktrace|cannot|not permitted|undefined|couldn.t|didn.t start|running Wx|ready to accept|stopped|migrated|not found|bad argument|unable to|^    \(wxnderlist' | grep -Eiv 'key|password|token|secret|cookie|://|bearer|changeset|params' | cut -c1-180 | tail -25 || true
       - name: Push the tested native image
         env:
           GH_TOKEN: ${{ github.token }}

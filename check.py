@@ -11,7 +11,8 @@ def ready():
                     "--retry-all-errors", "http://127.0.0.1:4000/_health"], check=True)
 
 def login(page, email, password, new=False):
-    page.goto("/")
+    response = page.goto("/")
+    assert response.status == 200, response.status
     if new:
         page.locator("input[name=name]").fill("Alex Parker")
     else:
@@ -41,6 +42,8 @@ def check():
                 login(page, "other@example.com", password)
                 expect(page.locator('[role="alert"]')).to_be_visible()
             login(page, email, password, first)
+            if "/app" not in page.url:
+                print("Owner form returned a validation error:", page.locator('[role="alert"]').count())
             page.wait_for_url("**/app**")
             page.locator(".phx-connected #wx-app").wait_for()
             if first:
