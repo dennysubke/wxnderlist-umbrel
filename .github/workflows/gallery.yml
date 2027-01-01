@@ -31,10 +31,27 @@ jobs:
           docker run -d --name wx -v wxdata:/data -p 127.0.0.1:4000:4000 \
             -e WX_HOST=localhost -e UMBREL_APP_PASSWORD ghcr.io/dennysubke/wxnderlist-umbrel:2027.1.1@sha256:9507056ee8fb4ee32274c129e35163377c2de12e7860b094346fbb4c92cab6f4
           PYTHONPATH=. python -u gallery/capture.py
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: myobie/wxnderlist
+          ref: 84a7adcd95b7806260a8b3c28566b97d5668b4fc
+          path: src
+          persist-credentials: false
+          sparse-checkout: |
+            site/public
+            server/priv/static
+      - name: Typeset the store gallery with the website's own font and artwork
+        run: |
+          npm install --prefix "$RUNNER_TEMP/renderer" --ignore-scripts --no-audit --no-fund sharp@0.35.6 playwright@1.62.0
+          export NODE_PATH="$RUNNER_TEMP/renderer/node_modules"
+          node gallery/render.cjs
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
           name: wxnderlist-screens
-          path: screens/*.png
+          path: |
+            gallery/denny-wxnderlist/*
+            Wxnderlist-Galerie.jpg
+            screens/*.png
           retention-days: 3
           if-no-files-found: warn
