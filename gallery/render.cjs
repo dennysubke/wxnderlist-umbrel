@@ -1,4 +1,4 @@
-const fs=require('node:fs'),path=require('node:path'),sharp=require('sharp'),{ chromium }=require('playwright')
+const fs=require('node:fs'),sharp=require('sharp'),{ chromium }=require('playwright')
 const src='src/site/public/',out='gallery/denny-wxnderlist/'
 const read=p=>fs.readFileSync(p,'utf8')
 const uri=(p,f='image/png')=>'data:'+f+';base64,'+fs.readFileSync(p).toString('base64')
@@ -17,13 +17,13 @@ body{margin:0;width:2160px;height:1350px;overflow:hidden;background:#f2f2f2;colo
 .brand,h1{font-variation-settings:"opsz" 144;line-height:1.01}
 .brand{position:absolute;top:31px;width:100%;display:flex;align-items:center;justify-content:center;gap:.32em;font-size:43px;font-weight:760;letter-spacing:-.01em}
 .brand img{width:1.52em;height:1.52em}.brand span span{margin-left:-.04em}
-h1{position:absolute;top:119px;left:0;width:100%;text-align:center;white-space:nowrap;margin:0;font-weight:710;font-size:130px;letter-spacing:-.012em}
+h1{position:absolute;top:112px;line-height:1.07;left:0;width:100%;text-align:center;white-space:nowrap;margin:0;font-weight:710;font-size:130px;letter-spacing:-.012em}
 h1 span{position:relative}
 .underline{position:absolute;bottom:.011em;left:0;transform:rotate(-1deg);width:100%;height:.18em;fill:#e62e1e;stroke:none}
-.paper{position:absolute;top:516px;width:1060px;padding:48px 46px 41px;border-radius:88px;background:var(--back);color:var(--hue);box-shadow:0 6px 6px #28180604,0 30px 60px -16px #3428110d}
+.paper{position:absolute;top:529px;width:874px;padding:48px 46px 41px;border-radius:88px;background:var(--back);color:var(--hue);box-shadow:0 6px 6px #28180604,0 30px 60px -16px #3428110d}
 .paper b{display:block;font:74px/1 'Noto Color Emoji';margin:0 0 41px 30px}
-.paper.a{left:73px;transform:rotate(-9deg)}
-.paper.b{right:73px;transform:rotate(9deg)}
+.paper.a{left:64px;transform:rotate(-9deg)}
+.paper.b{right:64px;transform:rotate(9deg)}
 .item{height:150px;display:flex;align-items:center;justify-content:space-between;border-radius:42px;background:#ffffffdf;padding:0 38px;margin-top:8px}
 .item i{width:68px;height:68px;background:var(--hue);border-radius:20px;display:grid;place-items:center}
 .item i.red{background:#ff414c}
@@ -40,9 +40,9 @@ h1 span{position:relative}
 .capture{width:100%;height:808px;display:block;object-fit:cover;object-position:center top}
 `
 const slides=[
- ['three-1440','A *home* for all','your shared lists.','🏡','#cbd1dd','#e5e9ef','#c6e8d9','#e7f0ec',2,-1],
- ['today','See what’s due *today*','across all your lists.','📆','#ded3ee','#ede8f3','#ffdbb0','#faf0e4',0,1],
- ['detail-1140','Plan a ride *together*,','down to the picnic.','🚲','#bddcec','#e4eff4','#d6d1ed','#ece9f4',1,0]
+ ['three-1440','A *home* for all','your shared lists.','🏡','#cbd1dd','#e5e9ef','#c6e8d9','#e7f0ec',1,-1],
+ ['today','See what’s *due* today','across all your lists.','📆','#ded3ee','#ede8f3','#ffdbb0','#faf0e4',0,1],
+ ['detail-1200','Know who’s bringing','what to the *picnic*.','🚲','#bddcec','#e4eff4','#d6d1ed','#ece9f4',2,0]
 ]
 async function render(){
  fs.mkdirSync(out,{recursive:true})
